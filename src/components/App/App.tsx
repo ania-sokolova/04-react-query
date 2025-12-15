@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import ReactPaginate from "react-paginate";
@@ -18,15 +18,22 @@ export default function App() {
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
 
-const { data, isLoading, isError, isFetching } = useQuery({
-  queryKey: ["movies", query, currentPage],
-  queryFn: () => searchMovies(query, currentPage),
-  enabled: query !== "",
-  placeholderData: keepPreviousData,
-});
+  const { data, isLoading, isError, isFetching } = useQuery({
+    queryKey: ["movies", query, currentPage],
+    queryFn: () => searchMovies(query, currentPage),
+    enabled: query !== "",
+    placeholderData: keepPreviousData,
+  });
 
-  const movies = data?.movies ?? [];
-const totalPages = data?.totalPages ?? 0;
+  const movies = useMemo(() => data?.movies ?? [], [data]);
+const totalPages = useMemo(() => data?.totalPages ?? 0, [data]);
+
+ 
+  useEffect(() => {
+    if (query && !isLoading && movies.length === 0) {
+      toast("No movies found for your request.", { icon: "⚠️" });
+    }
+  }, [query, movies, isLoading]);
 
   const handleSearch = (value: string) => {
     if (!value.trim()) {
@@ -49,7 +56,6 @@ const totalPages = data?.totalPages ?? 0;
         <MovieGrid movies={movies} onSelect={setSelectedMovie} />
       )}
 
-    
       {totalPages > 1 && (
         <ReactPaginate
           pageCount={totalPages}
@@ -75,4 +81,3 @@ const totalPages = data?.totalPages ?? 0;
     </div>
   );
 }
-
